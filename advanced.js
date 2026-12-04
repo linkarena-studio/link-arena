@@ -63,7 +63,7 @@ function passed(ctx){
  const h=ctx.hands[ctx.actor];
  for(const c of [...h]){if(c.type===ID.charm)c.charmed=true;if(c.type===ID.joker&&ctx.next!==ctx.actor){h.splice(h.indexOf(c),1);ctx.hands[ctx.next].push(c)}}
 }
-function winner(hands,active,actor){return [actor,...active.filter(i=>i!==actor)].find(i=>hands[i].length===0||[ID.courage,ID.power,ID.wisdom].every(t=>hands[i].some(c=>c.type===t)))}
+function winner(hands,active,actor){return [actor,...active.filter(i=>i!==actor)].find(i=>active.includes(i)&&(hands[i].length===0||(i===actor&&[ID.courage,ID.power,ID.wisdom].every(t=>hands[i].some(c=>c.type===t)))))}
 const randomEffects=[17,18,19,21,24,28,32,35,37,38,39,ID.orb,ID.hammer,ID.meditate,ID.coin,ID.gamble,ID.throw,ID.miracle,ID.purify];
 function apply(type,ctx,depth=0){
  const {hands,actor,active,rand,draw,attack,skip,fit,state:st,next,card,previous}=ctx;
@@ -160,7 +160,7 @@ function apply(type,ctx,depth=0){
  case ID.feast:others.forEach(i=>shape(randomHand(i),7));break;
  case ID.haunted:st.deathDraws+=3;break;
  case ID.scroll:if(rand(2))draw(actor,1);else draw(next,1);break;
- case ID.mask:active.forEach(i=>transform(i,randomType(rand)));rotate();break;
+ case ID.mask:{const order=ctx.order||active;const outgoing=order.map(i=>{const c=randomHand(i);if(!c)return null;change(c,randomType(rand));hands[i].splice(hands[i].indexOf(c),1);return c});order.forEach((i,j)=>{if(outgoing[j])hands[order[(j+1)%order.length]].push(outgoing[j])});break}
  case ID.mirror:active.forEach(i=>hands[i].forEach(c=>{if(c.originalType!==undefined&&c.type!==ID.stone){c.type=c.originalType;delete c.originalType;c.age=0;c.plays=0}}));break;
  case ID.puzzle:st.puzzle=true;break;
  case ID.resonance:active.forEach(i=>{for(let j=hands[i].length-1;j>=0;j--)if(hands[i][j].type===ID.resonance)discardCard(ctx,i,j)});break;
