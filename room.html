@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#08291e">
-<title>LINK ARENA | プライベートルーム v0.11.0</title>
+<title>LINK ARENA | プライベートルーム v0.11.1</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color:#f9efd4;background:#072a20}
 button,input{font:inherit}button{cursor:pointer;touch-action:manipulation;border:0;border-radius:10px;font-weight:800;padding:10px 14px;background:#f3d17b;color:#184433}button:disabled{opacity:.38;cursor:not-allowed}input{width:100%;border-radius:9px;background:#f9f4df;color:#153e30;border:0;padding:11px;font-size:16px}.hidden{display:none!important}a{color:#ffdb83}
@@ -60,10 +60,14 @@ main{max-width:1200px;margin:auto;padding:12px}h1{font-size:23px;color:#ffdd89;m
 #boardCardInfo h3{margin:0 0 12px;font-size:21px;color:#ffe09a}
 #boardCardInfo p{font-size:16px;line-height:1.65;margin:0 0 18px;white-space:normal}
 #boardCardInfo button{width:100%;padding:10px;background:#f3d17b;color:#184433;border:0;border-radius:10px;font-weight:800}
+/* Read the selected effect before confirming it. */
+#choiceButtons .choice-btn.effect-option{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:9px;width:calc((100% - 7px)/2);min-width:0;max-width:188px;min-height:108px;height:auto;padding:12px 9px;white-space:normal;overflow:visible}
+#choiceButtons .effect-option .option-name{font-size:16px;font-weight:900;line-height:1.35;overflow-wrap:anywhere}
+#choiceButtons .effect-option .option-description{font-size:13px;font-weight:500;line-height:1.55;overflow-wrap:anywhere;text-align:left}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" defer></script>
 <script src="relay-config.js?v=1"></script><script src="relay-client.js?v=1"></script>
-<script src="expansion.js?v=1"></script><script src="advanced.js?v=4"></script><script src="card-art.js?v=1"></script><script src="audio.js?v=4"></script><script src="settings.js?v=3"></script>
+<script src="expansion.js?v=1"></script><script src="advanced.js?v=5"></script><script src="card-art.js?v=1"></script><script src="audio.js?v=4"></script><script src="settings.js?v=3"></script>
 <script src="tabletop.js?v=2"></script></head><body><main>
 <section id="lobby">
  <h1>LINK ARENA <span class="small">プライベートルーム</span></h1>
@@ -189,7 +193,7 @@ function onIncoming(c){if(!host){c.close();return}c.on("data",msg=>{if(!msg||typ
 function broadcastLobby(){renderLobby();for(const [i,c] of peers){if(c.open)c.send({type:"lobby",roster:lobby,seat:i})}}
 function onGuestData(msg){if(!msg||typeof msg!=="object")return;if(msg.type==="reject"){status(msg.reason||"参加できませんでした");$("joinBtn").disabled=false;return}if(msg.type==="assigned"){seat=msg.seat;code=msg.code;showWaiting();status("友達の参加を待っています…");$("joinBtn").disabled=false}if(msg.type==="lobby"){if(Number.isInteger(msg.seat))seat=msg.seat;window.remoteRoster=msg.roster;renderLobby()}if(msg.type==="state"){const wasStarted=view?.started;view=msg.view;seat=msg.seat;displayGame(!wasStarted&&view.started)}if(msg.type==="effect")showEffect(msg.event)}
 function startGame(){window.LAAudio?.start();window.LAAudio?.cue("join");if(!host||lobby.length<2)return;seq=1;game=null;const players=lobby.map(p=>({name:p.name,connected:true,shield:false,hand:Array.from({length:7},makeCard)}));const opening=makeCard();opening.type=0;opening.left||=1+rand(7);opening.right||=1+rand(7);players[0].hand[0].left=opening.right;players[0].hand[0].right||=1+rand(7);players[0].hand[0].type=0;game={started:true,advanced:expansion.newState(),repeat:null,autoTurn:false,players,board:[opening],turn:0,direction:1,lastId:opening.id,lastSide:"start",pending:null,skip:null,bonus:null,winner:null,log:"山札から配布しました。最初は"+players[0].name+"の番です。"};publish()}
-function publicView(forSeat){const g=game;return {started:g.started,rules:{field:g.advanced.field,lastWasPass:g.advanced.lastWasPass},autoTurn:g.autoTurn,players:g.players.map((p,i)=>({name:p.name,count:p.hand.length,connected:p.connected,shield:p.shield})),hand:g.players[forSeat].hand.map(c=>({...c})),board:g.board.map(c=>({...c})),lastId:g.lastId,lastSide:g.lastSide,turn:g.turn,direction:g.direction,winner:g.winner,log:g.log,resolving:!!g.resolving,phase:g.phase||"",pending:g.pending?{actor:g.pending.actor,title:g.pending.title,nonce:g.pending.nonce,options:g.pending.actor===forSeat?g.pending.options.map((o,index)=>({index,label:o.label,cardId:o.card?.id})):[]}:null}}
+function publicView(forSeat){const g=game;return {started:g.started,rules:{field:g.advanced.field,lastWasPass:g.advanced.lastWasPass},autoTurn:g.autoTurn,players:g.players.map((p,i)=>({name:p.name,count:p.hand.length,connected:p.connected,shield:p.shield})),hand:g.players[forSeat].hand.map(c=>({...c})),board:g.board.map(c=>({...c})),lastId:g.lastId,lastSide:g.lastSide,turn:g.turn,direction:g.direction,winner:g.winner,log:g.log,resolving:!!g.resolving,phase:g.phase||"",pending:g.pending?{actor:g.pending.actor,title:g.pending.title,nonce:g.pending.nonce,options:g.pending.actor===forSeat?g.pending.options.map((o,index)=>({index,label:o.label,cardId:o.card?.id,description:o.description})):[]}:null}}
 function publish(){if(!game)return;const first=!view?.started;view=publicView(0);displayGame(first);for(const [i,c] of peers){if(c.open)c.send({type:"state",seat:i,view:publicView(i)})}}
 function announceEvent(evt){showEffect(evt);for(const c of peers.values())if(c.open)c.send({type:"effect",event:evt})}
 function nextRecipient(from){const g=game,n=g.players.length;for(let k=1;k<=n;k++){const i=(from+g.direction*k+n*3)%n;if(g.players[i].connected)return i}return from}
@@ -284,9 +288,9 @@ function renderGame(){const v=view;if(!v)return;if(v.lastId!==lastBoardId){lastB
 }
 function renderChoices(){
  const v=view,box=$("choices");if(!v?.pending||v.pending.actor!==seat){box.classList.add("hidden");return}
- box.classList.remove("hidden");$("choiceTitle").textContent=v.pending.title;$("choiceDescription").textContent="効果の対象を選択してください。";
+ box.classList.remove("hidden");$("choiceTitle").textContent=v.pending.title;$("choiceDescription").textContent=v.pending.options.some(o=>o.description)?"説明を確認して選択してください。":"効果の対象を選択してください。";
  const list=$("choiceButtons");list.replaceChildren();
- for(const o of v.pending.options){const btn=document.createElement("button");btn.className="choice-btn";const c=v.hand.find(c=>c.id===o.cardId);if(c){btn.appendChild(tile(c,false));const txt=document.createElement("div");txt.textContent=o.label;btn.appendChild(txt)}else btn.textContent=o.label;btn.onclick=()=>{list.replaceChildren();act({kind:"choose",nonce:v.pending.nonce,index:o.index})};list.appendChild(btn)}
+ for(const o of v.pending.options){const btn=document.createElement("button");btn.className="choice-btn";const c=v.hand.find(c=>c.id===o.cardId);if(c){btn.appendChild(tile(c,false));const txt=document.createElement("div");txt.textContent=o.label;btn.appendChild(txt)}else if(o.description){btn.classList.add("effect-option");const name=document.createElement("div"),effect=document.createElement("div");name.className="option-name";name.textContent=o.label;effect.className="option-description";effect.textContent=o.description;btn.append(name,effect)}else btn.textContent=o.label;btn.onclick=()=>{list.replaceChildren();act({kind:"choose",nonce:v.pending.nonce,index:o.index})};list.appendChild(btn)}
 }
 function displayGame(first){if(first)window.LAAudio?.start();renderGame();if(first){setTimeout(()=>{const hand=$("hand"),cards=Array.from(hand.children);cards.forEach((el,i)=>{setTimeout(()=>flyTo(el),i*130)})},220)}}
 function flyTo(el){window.LAAudio?.cue("draw");const deck=$("deck").querySelector(".deck-card"),a=deck.getBoundingClientRect(),b=el.getBoundingClientRect();if(!a.width||!b.width||window.matchMedia("(prefers-reduced-motion:reduce)").matches)return;const fly=document.createElement("div");fly.className="fly";fly.style.left=a.left+"px";fly.style.top=a.top+"px";document.body.appendChild(fly);let ended=false;const finish=()=>{if(ended)return;ended=true;fly.remove()};try{const anim=fly.animate([{transform:"translate(0,0) scale(1)"},{transform:"translate("+(b.left-a.left)+"px,"+(b.top-a.top)+"px) scale(.8) rotate(-7deg)"}],{duration:330,easing:"ease-out",fill:"forwards"});anim.onfinish=finish;setTimeout(finish,520)}catch(e){finish()}}
