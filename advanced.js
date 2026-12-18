@@ -32,7 +32,7 @@ function allowed(c,h,state={},ends=null,side){
  return true;
 }
 function initialShape(c){
- if(c.type===ID.orb||c.type===ID.dream)c.left=0;
+ if(c.type===ID.orb||c.type===ID.dream){c.left=0;c.right=0}
  if(c.type===ID.timewarp){c.left=2;c.right=5}
  if(c.type===ID.beta){c.left=5;c.right=2}
  if(c.type===ID.omega){c.left=2;c.right=2}
