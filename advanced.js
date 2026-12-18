@@ -41,7 +41,7 @@ function initialShape(c){
 function drawCard(make,st){const c=make();if(st?.deathDraws>0){st.deathDraws--;c.type=22}return initialShape(c)}
 const nameOf=t=>t<17?["ただのカード","ドロー1","リバース","突風","救済","ミミック","鍛冶屋","プレゼント","シールド","カオスワールド","ドロー2","アンコール","ドロー3","盗賊","リペア","全員ドロー","ハンドチェンジ"][t]:E.cards[t-17]?.[0]||"カード";
 // Effect-choice labels and full text travel together, including over the room connection.
-const effectChoice=(t,value=t)=>({label:nameOf(t),value,description:({2:"手番の進行方向を逆にする。",3:"各プレイヤーはランダムな手札1枚を次のプレイヤーに渡す。",7:"自分の手札から1枚選んで次のプレイヤーに渡す。",19:"自分の手札から1枚選んで捨てる。"})[t]||E.cards[t-17]?.[1]||""});
+const effectChoice=(t,value=t)=>({label:nameOf(t),value,description:({2:"手番の進行方向を逆にする。",3:"各プレイヤーはランダムな手札1枚を次のプレイヤーに渡す。",7:"各プレイヤーは手札1枚を選んで次のプレイヤーに渡す。",19:"自分の手札から1枚選んで捨てる。"})[t]||E.cards[t-17]?.[1]||""});
 const canDrawDiscard=ctx=>ctx.state.field!=="孤島";
 async function chooseCard(ctx,i,cards=ctx.hands[i],title="対象のカードを選択"){
  if(!cards.length)return null;
@@ -66,10 +66,10 @@ async function discardSelected(ctx,i,n,random=false,cards=ctx.hands[i]){
   if(!c)break;original.splice(original.indexOf(c),1);await discardCard(ctx,i,ctx.hands[i].indexOf(c));
  }
 }
-async function rotateCards(ctx,n=1,mode="choose"){
+async function rotateCards(ctx,n=1,mode="choose",title="次のプレイヤーに渡すカード"){
  const order=ctx.order||ctx.active;if(order.length<2)return;
  for(let k=0;k<n;k++){
-  const outgoing=[];for(const i of order){const h=ctx.hands[i],c=mode==="left"?h[0]:mode==="random"?h[ctx.rand(h.length)]:await chooseCard(ctx,i,h,"次のプレイヤーに渡すカード");outgoing.push(c||null)}
+  const outgoing=[];for(const i of order){const h=ctx.hands[i],c=mode==="left"?h[0]:mode==="random"?h[ctx.rand(h.length)]:await chooseCard(ctx,i,h,title);outgoing.push(c||null)}
   order.forEach((i,j)=>{const c=outgoing[j];if(c){const index=ctx.hands[i].indexOf(c);if(index>=0)ctx.hands[i].splice(index,1)}});
   order.forEach((_,j)=>{if(outgoing[j])ctx.hands[order[(j+1)%order.length]].push(outgoing[j])});
  }
@@ -127,7 +127,7 @@ async function apply(type,ctx,depth=0){
  if(type===3){await rotateCards(ctx,1,"random");return "全員がランダムな手札1枚を次の人へ渡しました。"}
  if(type===4){await discard(actor,1);return "救済の効果を処理しました。"}
  if(type===6){if(canDrawDiscard(ctx)&&h.length){await discard(actor,1);draw(actor,1)}return "鍛冶屋の効果を処理しました。"}
- if(type===7){await give();return "プレゼントの効果を処理しました。"}
+ if(type===7){await rotateCards(ctx,1,"choose","プレゼント：次のプレイヤーに渡すカード");return "プレゼント：全員が選んだ手札1枚を次のプレイヤーへ渡しました。"}
  if(type===13||type===16){const i=await target(others.filter(i=>type===16||hands[i].length));if(i!=null){if(type===13)h.push(hands[i].splice(rand(hands[i].length),1)[0]);else{const a=h.splice(0),b=hands[i].splice(0);h.push(...b);hands[i].push(...a)}}return "手札の移動を処理しました。"}
  if(type===14){const c=await select();if(c&&ctx.ends)shape(c,ctx.ends.right.right,ctx.ends.left.left);return "リペアの効果を処理しました。"}
  if(type===1||type===10||type===12){attack(next,type===1?1:type===10?2:3);return "ドロー攻撃を処理しました。"}
@@ -200,12 +200,12 @@ async function apply(type,ctx,depth=0){
  case ID.nightmare:return choose([ID.black,24]);
  case ID.annihilate:{const eligible=h.filter(c=>h.filter(x=>x.type===c.type).length>=2);const c=canDrawDiscard(ctx)?await select(actor,eligible,"捨てる同種カード"):null;if(c)await discard(actor,2,false,h.filter(x=>x.type===c.type));break}
  case ID.rotation:await rotateCards(ctx,1,"left");break;
- case ID.goblet:{const t=await option(actor,"効果を選択",[{label:"手札1枚を渡す",value:1,description:effectChoice(7).description},{label:"手札1枚を捨てる",value:0,description:effectChoice(19).description}]);if(t===1)await give();else if(t===0)await discard(actor,1);break}
+ case ID.goblet:{const t=await option(actor,"効果を選択",[{label:"手札1枚を渡す",value:1,description:"自分の手札から1枚選んで次のプレイヤーに渡す。"},{label:"手札1枚を捨てる",value:0,description:effectChoice(19).description}]);if(t===1)await give();else if(t===0)await discard(actor,1);break}
  case ID.ring:if(st.field==="オアシス")await discard(actor,1);break;
  case ID.explore:st.field=pick(fields);return "フィールドが「"+st.field+"」に変わりました。";
  case ID.storm:case ID.lab:case ID.ruins:case ID.oasis:case ID.island:st.field=({[ID.storm]:"大嵐",[ID.lab]:"研究所",[ID.ruins]:"謎の遺跡",[ID.oasis]:"オアシス",[ID.island]:"孤島"})[type];return "フィールドが「"+st.field+"」に変わりました。";
  case ID.route:{const t=await option(actor,"進行効果を選択",[effectChoice(2),effectChoice(39)]);if(t===2)ctx.direction(-ctx.dir);else if(t===39)skip();break}
- case ID.ship:{const t=await option(actor,"交易の効果を選択",[effectChoice(3),effectChoice(7)]);if(t===3)await rotateCards(ctx,1,"random");else if(t===7)await give();break}
+ case ID.ship:{const t=await option(actor,"交易の効果を選択",[effectChoice(3),effectChoice(7)]);if(t===3)await rotateCards(ctx,1,"random");else if(t===7)await rotateCards(ctx,1,"choose","プレゼント：次のプレイヤーに渡すカード");break}
  case ID.boots:if(["謎の遺跡","研究所"].includes(st.field)){draw(actor,3);await discard(actor,3)}break;
  case ID.alpha:add(ID.beta);return "ベータを手札に加えました。";
  case ID.beta:add(ID.omega);return "オメガを手札に加えました。";
