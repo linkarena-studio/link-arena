@@ -55,6 +55,29 @@ style.textContent=`
 .backs{display:flex;padding-right:1.9cqh}
 .backs i{display:block;width:2.8cqh;height:4cqh;border:1px solid #fae6ac;border-radius:3px;background:linear-gradient(135deg,#104261,#397994);margin-right:-1.9cqh}
 @media(orientation:portrait){.table{--bw:21cqw}.table #board{top:23%!important}.table .actions{inset:48% 3% auto!important;width:94%!important;height:7%!important;grid-template-columns:repeat(3,1fr)!important;grid-template-rows:1fr}#focusCard{top:19%;left:2%;--w:25cqw;width:26%}.backs{display:none}.table #hand{height:29%!important;align-content:center!important;flex-wrap:wrap!important;overflow:auto!important;--w:min(21cqw,11cqh)}.table #info{font-size:13px!important}.table :is(.cpu,.opponent){max-width:31%;gap:1px!important;padding:2px!important}.table #cpu3{left:81%!important}.table #cpu1{left:17%!important}}
+
+/* Turn direction and readable effects */
+.table:after{display:none!important}
+#turnRing{position:absolute;left:50%;top:39%;width:44%;height:34%;transform:translate(-50%,-50%);border:clamp(2px,.5cqh,4px) solid #a6d9ba65;border-radius:50%;pointer-events:none;z-index:1}
+#turnRing .turn-arrow{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:clamp(23px,5.4cqh,45px);height:clamp(23px,5.4cqh,45px);border:1px solid #b3dec8a6;border-radius:50%;background:#105e4b;color:#e0f3d5;font:800 clamp(17px,3.6cqh,32px)/1 system-ui,sans-serif;box-shadow:0 1px 4px #062f2b60;transition:background .2s,color .2s,box-shadow .2s}
+#turnRing .turn-arrow[data-part=nw]{left:14.6%;top:14.6%}
+#turnRing .turn-arrow[data-part=ne]{left:85.4%;top:14.6%}
+#turnRing .turn-arrow[data-part=se]{left:85.4%;top:85.4%}
+#turnRing .turn-arrow[data-part=sw]{left:14.6%;top:85.4%}
+#turnRing .turn-arrow.active{color:#17352d;background:#ffe28a;border-color:#fff4c5;box-shadow:0 0 9px #ffe28a66}
+#turnRing .turn-direction{position:absolute;left:50%;top:100%;transform:translate(-50%,-50%);padding:2px 8px;border-radius:50px;border:1px solid #a6d9ba7a;color:#f4ffdf;background:#0c4e40;font-size:clamp(10px,1.65cqh,16px);font-weight:750;line-height:1.15;white-space:nowrap}
+.table #hand{height:30%!important}
+.table .hand-heading,.table .hand-title{inset:57.5% 3% auto!important;height:4.5%}
+.table #info{inset:62.5% 3% auto!important;height:7.5%!important;max-height:7.5%!important;min-height:0!important;overflow:auto!important;pointer-events:auto!important;white-space:normal!important;overflow-wrap:anywhere!important;text-overflow:clip!important;display:block!important;background:#083c32a6!important;border:1px solid #bdeac64a!important;border-radius:7px;padding:2px 8px!important;font-size:clamp(11px,1.5cqw,17px)!important;line-height:1.25!important;scrollbar-width:thin;overscroll-behavior:contain}
+.table #info[data-phase=reading]{background:#204f42!important;border-color:#ffe29bc9!important;color:#fff4d3!important}
+.table #info[data-phase=result]{background:#0d5442!important;border-color:#a9dcbca6!important}
+.table .face .effectLine{align-items:flex-start!important;justify-content:flex-start!important;overflow:auto!important;text-overflow:clip!important;font-size:var(--effectSize,6cqw)!important;line-height:1.13!important;padding:2% 3%!important;scrollbar-width:thin}
+.table .face .effectLine em{display:block!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;-webkit-box-orient:initial!important;width:100%;overflow:visible!important;white-space:normal!important;overflow-wrap:anywhere!important;text-align:center}
+.table #focusCard .effectLine{font-size:var(--effectSize,6cqw)!important}
+#focusCard .focus-read{position:absolute;left:50%;top:0;transform:translate(-50%,-105%);white-space:nowrap;z-index:5;min-height:0!important;padding:2px 7px!important;font-size:clamp(10px,1.55cqh,15px)!important;line-height:1.15;color:#f8f2d4;background:#12463b;border:1px solid #caddb9a6;border-radius:6px}
+#boardCardInfo{max-height:85dvh!important;overflow:auto!important}
+#boardCardInfo p{white-space:pre-wrap!important;overflow-wrap:anywhere!important;max-height:none!important;text-overflow:clip!important;display:block!important;-webkit-line-clamp:unset!important}
+@media(orientation:portrait){#turnRing{top:36%;height:25%;width:70%}.table #hand{height:29%!important}.table #info{height:8%!important;max-height:8%!important;font-size:clamp(12px,3.25cqw,15px)!important}#focusCard .focus-read{top:auto;bottom:0;transform:translate(-50%,100%)}}
 `;
 document.head.append(style);
 window.tableFace=(el,name,desc,color)=>{
@@ -63,12 +86,37 @@ window.tableFace=(el,name,desc,color)=>{
  // Keep all three connectors inside the illustration band, clear of both text panels.
  if(outline){const path=outline.getAttribute("d");outline.setAttribute("d",path.replace(/([MLC] | )([0-9]+) ([0-9]+)(?= |$)/g,(s,op,x,y)=>op+x+" "+({20:24,28:30,36:36,48:42,56:48,64:54,76:60,84:66,92:72}[y]||y)))}
  el.querySelector("svg").setAttribute("preserveAspectRatio","none");
- const d=document.createElement("div"),e=document.createElement("em");d.className="effectLine";e.textContent=desc;d.append(e);el.querySelector(".tile-content,.content").append(d);
+ const d=document.createElement("div"),e=document.createElement("em");d.className="effectLine";e.textContent=desc||"特殊効果なし。";el.style.setProperty("--effectSize",Math.min(7.5,Math.max(4.5,90*Math.sqrt(.155/Math.max(1,e.textContent.length))))+"cqw");d.title=e.textContent;d.append(e);el.querySelector(".tile-content,.content").append(d);
 };
-window.tableLayout=(n,preview,counts)=>{
+function updateTurnRing(table,dir,active){
+ let ring=table.querySelector("#turnRing");
+ if(!ring){ring=document.createElement("div");ring.id="turnRing";ring.setAttribute("role","img");
+  for(const part of ["nw","ne","se","sw"]){const arrow=document.createElement("span");arrow.className="turn-arrow";arrow.dataset.part=part;arrow.setAttribute("aria-hidden","true");ring.append(arrow)}
+  const label=document.createElement("span");label.className="turn-direction";label.setAttribute("aria-hidden","true");ring.append(label);table.append(ring)}
+ const clockwise=dir!==-1;
+ const glyphs=clockwise?["↗","↘","↙","↖"]:["↙","↖","↗","↘"];
+ const outgoing=clockwise?{bottom:"sw",left:"nw",top:"ne",right:"se"}:{bottom:"se",left:"sw",top:"nw",right:"ne"};
+ ring.querySelectorAll(".turn-arrow").forEach((el,i)=>{el.textContent=glyphs[i];el.classList.toggle("active",el.dataset.part===outgoing[active])});
+ const directionText=clockwise?"時計回り":"反時計回り";
+ ring.querySelector(".turn-direction").textContent=(clockwise?"↻ ":"↺ ")+directionText;ring.setAttribute("aria-label","手番の進行方向 "+directionText);
+}
+window.tableReadout=(text,phase="")=>{
+ const info=document.getElementById("info");if(!info)return;
+ info.textContent=text;info.dataset.phase=phase;info.scrollTop=0;info.setAttribute("aria-live","polite");
+};
+window.tablePause=async(text="",stage="reading",waitForReader=false)=>{
+ const length=String(text).length;
+ const ms=stage==="reading"?Math.min(3200,1500+length*30):Math.min(2100,1000+length*15);
+ await new Promise(resolve=>setTimeout(resolve,ms));
+ // A local CPU match waits if the player is reading the enlarged effect.
+ if(waitForReader){let dialog=document.getElementById("boardCardInfo");if(dialog?.open)await new Promise(resolve=>dialog.addEventListener("close",resolve,{once:true}))}
+};
+window.tableLayout=(n,preview,counts,dir=1,active="bottom")=>{
  const hand=document.getElementById("hand");hand.style.setProperty("--n",Math.max(1,n));
  let focus=document.getElementById("focusCard");if(!focus){focus=document.createElement("div");focus.id="focusCard";hand.closest(".table").append(focus)}
  focus.replaceChildren(...(preview?[preview]:[]));
+ if(preview){const button=document.createElement("button");button.className="focus-read";button.type="button";button.textContent="効果全文";button.onclick=()=>preview.click();focus.append(button)}
+ updateTurnRing(hand.closest(".table"),dir,active);
  document.querySelectorAll(".table .cpu,.table .opponent").forEach((el,i)=>{el.querySelector(".backs")?.remove();const stack=document.createElement("div");stack.className="backs";stack.setAttribute("aria-hidden","true");stack.innerHTML="<i></i>".repeat(Math.min(7,counts[i]||0));el.append(stack)});
 };
 })();
