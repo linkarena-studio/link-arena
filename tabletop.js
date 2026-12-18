@@ -58,13 +58,16 @@ style.textContent=`
 
 /* Turn direction and readable effects */
 .table:after{display:none!important}
-#turnRing{position:absolute;left:50%;top:39%;width:44%;height:34%;transform:translate(-50%,-50%);border:clamp(2px,.5cqh,4px) solid #a6d9ba65;border-radius:50%;pointer-events:none;z-index:1}
-#turnRing .turn-arrow{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:clamp(23px,5.4cqh,45px);height:clamp(23px,5.4cqh,45px);border:1px solid #b3dec8a6;border-radius:50%;background:#105e4b;color:#e0f3d5;font:800 clamp(17px,3.6cqh,32px)/1 system-ui,sans-serif;box-shadow:0 1px 4px #062f2b60;transition:background .2s,color .2s,box-shadow .2s}
-#turnRing .turn-arrow[data-part=nw]{left:14.6%;top:14.6%}
-#turnRing .turn-arrow[data-part=ne]{left:85.4%;top:14.6%}
-#turnRing .turn-arrow[data-part=se]{left:85.4%;top:85.4%}
-#turnRing .turn-arrow[data-part=sw]{left:14.6%;top:85.4%}
-#turnRing .turn-arrow.active{color:#17352d;background:#ffe28a;border-color:#fff4c5;box-shadow:0 0 9px #ffe28a66}
+#turnRing{position:absolute;left:50%;top:39%;width:44%;height:34%;transform:translate(-50%,-50%);pointer-events:none;z-index:1}
+#turnRing .turn-track{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px #032f2760)}
+#turnRing .turn-segment{color:#75dc91;transition:color .2s}
+#turnRing .turn-segment.active{color:#ff5854;filter:drop-shadow(0 0 3px #ff504779)}
+#turnRing .turn-segment path{fill:none;stroke:currentColor;stroke-linecap:round}
+#turnRing .turn-segment polygon{fill:currentColor}
+.table :is(.cpu,.opponent){border-color:#82d69b9c!important;background:#103d31e8!important}
+.table :is(.cpu-turn,.opponent.active){border-color:#ff6861!important;background:#66362ee8!important;box-shadow:0 0 12px #ff58548c!important}
+.table :is(.hand-heading,.hand-title)>:first-child{padding:2px 8px;border-radius:6px;border:1px solid #82d69b9c;background:#103d31e8;font-weight:700}
+.table[data-active-seat=bottom] :is(.hand-heading,.hand-title)>:first-child{border-color:#ff6861;background:#66362ee8;box-shadow:0 0 9px #ff58548c}
 #turnRing .turn-direction{position:absolute;left:50%;top:100%;transform:translate(-50%,-50%);padding:2px 8px;border-radius:50px;border:1px solid #a6d9ba7a;color:#f4ffdf;background:#0c4e40;font-size:clamp(10px,1.65cqh,16px);font-weight:750;line-height:1.15;white-space:nowrap}
 .table #hand{height:30%!important}
 .table .hand-heading,.table .hand-title{inset:57.5% 3% auto!important;height:4.5%}
@@ -88,17 +91,54 @@ window.tableFace=(el,name,desc,color)=>{
  el.querySelector("svg").setAttribute("preserveAspectRatio","none");
  const d=document.createElement("div"),e=document.createElement("em");d.className="effectLine";e.textContent=desc||"特殊効果なし。";el.style.setProperty("--effectSize",Math.min(7.5,Math.max(4.5,90*Math.sqrt(.155/Math.max(1,e.textContent.length))))+"cqw");d.title=e.textContent;d.append(e);el.querySelector(".tile-content,.content").append(d);
 };
-function updateTurnRing(table,dir,active){
+// Separate curved segments follow the real seating order, so a reversal flips
+// both the outgoing highlight and the direction of every arrowhead.
+const ringAngles={bottom:90,left:180,top:270,right:360};
+function ringArcs(opponentCount,dir,active,width,height){
+ const clockwise=dir!==-1,sign=clockwise?1:-1;
+ const seats=opponentCount===1?["bottom","top"]:opponentCount===2?["bottom","left","right"]:["bottom","left","top","right"];
+ const ordered=clockwise?seats:[...seats].reverse();
+ const stroke=Math.max(4,Math.min(12,Math.min(width,height)*.048)),cx=width/2,cy=height/2,rx=Math.max(1,cx-stroke*1.1),ry=Math.max(1,cy-stroke*1.1);
+ const point=a=>{const rad=a*Math.PI/180;return [cx+rx*Math.cos(rad),cy+ry*Math.sin(rad)]};
+ const round=x=>Math.round(x*100)/100;
+ return ordered.map((seat,i)=>{
+  const next=ordered[(i+1)%ordered.length];let start=ringAngles[seat],end=ringAngles[next];
+  while(sign*(end-start)<=0)end+=sign*360;
+  const span=Math.abs(end-start),gap=Math.min(11,span*.13);
+  start+=sign*gap;end-=sign*gap;
+  const p=point(start),q=point(end),rad=end*Math.PI/180;
+  const tangent=[-rx*Math.sin(rad)*sign,ry*Math.cos(rad)*sign],len=Math.hypot(...tangent)||1,dx=tangent[0]/len,dy=tangent[1]/len;
+  const tip=[q[0]+dx*stroke*.95,q[1]+dy*stroke*.95],base=[q[0]-dx*stroke*1.25,q[1]-dy*stroke*1.25],head=stroke*1.05;
+  const points=[tip,[base[0]-dy*head,base[1]+dx*head],[base[0]+dy*head,base[1]-dx*head]].map(x=>x.map(round).join(",")).join(" ");
+  return {seat,next,active:seat===active,stroke:round(stroke),path:`M ${p.map(round).join(" ")} A ${round(rx)} ${round(ry)} 0 ${Math.abs(end-start)>180?1:0} ${clockwise?1:0} ${q.map(round).join(" ")}`,points}
+ });
+}
+function updateTurnRing(table,dir,active,opponentCount){
  let ring=table.querySelector("#turnRing");
- if(!ring){ring=document.createElement("div");ring.id="turnRing";ring.setAttribute("role","img");
-  for(const part of ["nw","ne","se","sw"]){const arrow=document.createElement("span");arrow.className="turn-arrow";arrow.dataset.part=part;arrow.setAttribute("aria-hidden","true");ring.append(arrow)}
-  const label=document.createElement("span");label.className="turn-direction";label.setAttribute("aria-hidden","true");ring.append(label);table.append(ring)}
- const clockwise=dir!==-1;
- const glyphs=clockwise?["↗","↘","↙","↖"]:["↙","↖","↗","↘"];
- const outgoing=clockwise?{bottom:"sw",left:"nw",top:"ne",right:"se"}:{bottom:"se",left:"sw",top:"nw",right:"ne"};
- ring.querySelectorAll(".turn-arrow").forEach((el,i)=>{el.textContent=glyphs[i];el.classList.toggle("active",el.dataset.part===outgoing[active])});
- const directionText=clockwise?"時計回り":"反時計回り";
- ring.querySelector(".turn-direction").textContent=(clockwise?"↻ ":"↺ ")+directionText;ring.setAttribute("aria-label","手番の進行方向 "+directionText);
+ if(!ring){
+  ring=document.createElement("div");ring.id="turnRing";ring.setAttribute("role","img");
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.classList.add("turn-track");svg.setAttribute("aria-hidden","true");ring.append(svg);
+  const label=document.createElement("span");label.className="turn-direction";label.setAttribute("aria-hidden","true");ring.append(label);table.append(ring);
+  if(typeof ResizeObserver!=="undefined"){const observer=new ResizeObserver(()=>drawTurnRing(ring));observer.observe(ring)}
+ }
+ const clockwise=dir!==-1,directionText=clockwise?"時計回り":"反時計回り";
+ ring.dataset.direction=String(dir);ring.dataset.active=active||"";ring.dataset.count=String(opponentCount);
+ table.dataset.activeSeat=active||"";
+ ring.querySelector(".turn-direction").textContent=(clockwise?"↻ ":"↺ ")+directionText;
+ ring.setAttribute("aria-label","手番の進行方向 "+directionText);
+ drawTurnRing(ring);
+}
+function drawTurnRing(ring){
+ const svg=ring.querySelector(".turn-track"),width=ring.clientWidth,height=ring.clientHeight;
+ if(!width||!height)return;
+ svg.setAttribute("viewBox",`0 0 ${width} ${height}`);
+ const arcs=ringArcs(Number(ring.dataset.count),Number(ring.dataset.direction),ring.dataset.active,width,height);
+ const ns="http://www.w3.org/2000/svg";
+ svg.replaceChildren(...arcs.map(arc=>{
+  const group=document.createElementNS(ns,"g");group.setAttribute("class","turn-segment"+(arc.active?" active":""));group.setAttribute("data-seat",arc.seat);
+  const path=document.createElementNS(ns,"path");path.setAttribute("d",arc.path);path.setAttribute("stroke-width",arc.stroke);
+  const head=document.createElementNS(ns,"polygon");head.setAttribute("points",arc.points);group.append(path,head);return group
+ }));
 }
 window.tableReadout=(text,phase="")=>{
  const info=document.getElementById("info");if(!info)return;
@@ -116,7 +156,7 @@ window.tableLayout=(n,preview,counts,dir=1,active="bottom")=>{
  let focus=document.getElementById("focusCard");if(!focus){focus=document.createElement("div");focus.id="focusCard";hand.closest(".table").append(focus)}
  focus.replaceChildren(...(preview?[preview]:[]));
  if(preview){const button=document.createElement("button");button.className="focus-read";button.type="button";button.textContent="効果全文";button.onclick=()=>preview.click();focus.append(button)}
- updateTurnRing(hand.closest(".table"),dir,active);
+ updateTurnRing(hand.closest(".table"),dir,active,counts.length);
  document.querySelectorAll(".table .cpu,.table .opponent").forEach((el,i)=>{el.querySelector(".backs")?.remove();const stack=document.createElement("div");stack.className="backs";stack.setAttribute("aria-hidden","true");stack.innerHTML="<i></i>".repeat(Math.min(7,counts[i]||0));el.append(stack)});
 };
 })();
