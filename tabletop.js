@@ -1,6 +1,9 @@
 (()=>{
 const style=document.createElement("style");
 style.textContent=`
+#hand .face .tile-content small,#hand .face .content .name{font-size:var(--titleSize)!important;line-height:1.02!important;max-height:none!important}
+#hand .face .la-art-fallback svg.card-art,#board .face .la-art-fallback svg.card-art,#focusCard .face .la-art-fallback svg.card-art{width:100%!important;height:100%!important;flex:auto!important;max-height:none!important}
+
 .effectLine{display:none}.table #choices .effectLine{display:none!important}.table #choices .face{container-type:inline-size}.table #choices .face .content{grid-template-rows:30% 70%!important}.table #focusCard{cursor:pointer}.table #info{z-index:7!important;pointer-events:none;max-height:7%!important}.table #hand{pointer-events:auto}
 .table{background:radial-gradient(ellipse at 50% 44%,#239e77,#0c725a 56%,#074336)!important;border:5px solid #996437!important;box-shadow:inset 0 0 0 2px #e2bc77,inset 0 0 42px #002e28a6!important;border-radius:18px!important;container-type:size;--bw:min(13cqw,20cqh,155px)}
 .table:before{content:"";position:absolute;inset:5% 3% 6%;border:1px solid #baf1c244;border-radius:8%;pointer-events:none}
@@ -56,6 +59,9 @@ style.textContent=`
 document.head.append(style);
 window.tableFace=(el,name,desc,color)=>{
  el.classList.add("face");el.style.setProperty("--paper",color);el.style.setProperty("--titleSize",(name.length>6?Math.min(8.7,111/name.length):Math.min(11,57/name.length))+"cqw");
+ const outline=el.querySelector("svg path");
+ // Keep all three connectors inside the illustration band, clear of both text panels.
+ if(outline){const path=outline.getAttribute("d");outline.setAttribute("d",path.replace(/([MLC] | )([0-9]+) ([0-9]+)(?= |$)/g,(s,op,x,y)=>op+x+" "+({20:24,28:30,36:36,48:42,56:48,64:54,76:60,84:66,92:72}[y]||y)))}
  el.querySelector("svg").setAttribute("preserveAspectRatio","none");
  const d=document.createElement("div"),e=document.createElement("em");d.className="effectLine";e.textContent=desc;d.append(e);el.querySelector(".tile-content,.content").append(d);
 };
