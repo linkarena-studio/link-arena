@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#08291e">
-<title>LINK ARENA | プライベートルーム v0.11.1</title>
+<title>LINK ARENA | プライベートルーム v0.12.0</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color:#f9efd4;background:#072a20}
 button,input{font:inherit}button{cursor:pointer;touch-action:manipulation;border:0;border-radius:10px;font-weight:800;padding:10px 14px;background:#f3d17b;color:#184433}button:disabled{opacity:.38;cursor:not-allowed}input{width:100%;border-radius:9px;background:#f9f4df;color:#153e30;border:0;padding:11px;font-size:16px}.hidden{display:none!important}a{color:#ffdb83}
@@ -67,8 +67,8 @@ main{max-width:1200px;margin:auto;padding:12px}h1{font-size:23px;color:#ffdd89;m
 </style>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" defer></script>
 <script src="relay-config.js?v=1"></script><script src="relay-client.js?v=1"></script>
-<script src="expansion.js?v=1"></script><script src="advanced.js?v=5"></script><script src="card-art.js?v=1"></script><script src="audio.js?v=4"></script><script src="settings.js?v=3"></script>
-<script src="tabletop.js?v=2"></script></head><body><main>
+<script src="expansion.js?v=1"></script><script src="advanced.js?v=6"></script><script src="card-art.js?v=1"></script><script src="audio.js?v=4"></script><script src="settings.js?v=3"></script>
+<script src="tabletop.js?v=3"></script></head><body><main>
 <section id="lobby">
  <h1>LINK ARENA <span class="small">プライベートルーム</span></h1>
  <p class="small">PC・スマホでクロスプレイ（2〜4人） · <a href="./">CPU対戦に戻る</a></p>
@@ -103,7 +103,7 @@ main{max-width:1200px;margin:auto;padding:12px}h1{font-size:23px;color:#ffdd89;m
 const $=id=>document.getElementById(id),NAMES=["ただのカード","ドロー1","リバース","突風","救済","ミミック","鍛冶屋","プレゼント","シールド","カオスワールド","ドロー2","アンコール","ドロー3","盗賊","リペア","全員ドロー","ハンドチェンジ"];
 const ICONS=["🧩","💧","🔄","🌪️","🌿","🦎","⚒️","🎁","🛡️","🌀","💧","🔁","💦","🥷","🔧","🌧️","🔀"];
 const COLORS=["#edc476","#a8dcf4","#f0a9b4","#b5dfb1","#d5b4ed"];
-const DESCS=["凹凸をつなげて出します","次の人が1枚引く","進行方向が逆になる","全員がランダムな手札1枚を次の人へ渡す","手札をもう1枚捨てる","どちらの側にもつなげられる","手札を1枚交換","次の人にカードを渡す","ドロー攻撃を1回防ぐ","全員の手札の形状を変える","次の人が2枚引く","もう1回自分の番","次の人が3枚引く","相手の手札を1枚盗む","自分のカードの形を直す","自分以外の全員が1枚引く","相手と手札を交換"];
+const DESCS=["凹凸をつなげて出します","次の人が1枚引く","進行方向が逆になる","全員がランダムな手札1枚を次の人へ渡す","手札をもう1枚捨てる","どちらの側にもつなげられる","手札を1枚交換","各プレイヤーは手札1枚を選び、次のプレイヤーに渡す","ドロー攻撃を1回防ぐ","全員の手札の形状を変える","次の人が2枚引く","もう1回自分の番","次の人が3枚引く","相手の手札を1枚盗む","自分のカードの形を直す","自分以外の全員が1枚引く","相手と手札を交換"];
 const expansion=window.LAExpansion;for(const [n,d,icon] of expansion.cards){NAMES.push(n);DESCS.push(d);ICONS.push(icon)}
 const rand=n=>Math.floor(Math.random()*n);
 let peer=null,conn=null,host=false,seat=0,code="",nick="",peers=new Map(),lobby=[],game=null,view=null,selectedId=null,lastBoardId=null,seq=1,actionBusy=false;
@@ -284,7 +284,7 @@ function renderGame(){const v=view;if(!v)return;if(v.lastId!==lastBoardId){lastB
  const h=$("hand");const previousScroll=h.scrollLeft;h.replaceChildren();const height=h.clientHeight||105;const size=Math.max(78,Math.min(96,Math.floor(height*.84)));h.style.setProperty("--hand-size",size+"px");for(const c of v.hand){const t=tile(c,true);t.style.width=size+"px";t.style.flexBasis=size+"px";t.style.height=Math.round(size*1.03)+"px";h.appendChild(t)}h.scrollLeft=previousScroll;
  const mine=v.turn===seat&&v.winner===null&&!v.pending&&!v.autoTurn&&!v.resolving;const chosen=v.hand.find(c=>c.id===selectedId);$("leftBtn").disabled=!mine||!chosen||!valid(v,chosen,"left");$("rightBtn").disabled=!mine||!chosen||!valid(v,chosen,"right");$("drawBtn").disabled=!mine;
  if(v.winner!==null)tableReadout(v.players[v.winner].name+"が勝利しました。もう一度遊ぶ場合は新しい部屋を作ってください。");else if(v.resolving||!chosen)tableReadout(v.log,v.phase);else tableReadout(NAMES[chosen.type]+" — "+DESCS[chosen.type]);
- const focus=chosen||v.board.find(c=>c.id===v.lastId);tableLayout(v.hand.length,focus?inspectBoardCard(tile(chosen?expansion.effective(chosen,v.players.map((p,i)=>i===seat?v.hand:Array(p.count).fill(null)),seat,v.rules):focus,false),focus):null,opponents.map(i=>v.players[i].count),v.direction,v.turn===seat?"bottom":(opponents.length===1?"top":opponents.length===2?["left","right"][opponents.indexOf(v.turn)]:["left","top","right"][opponents.indexOf(v.turn)]));renderChoices()
+ const focus=chosen||v.board.find(c=>c.id===v.lastId);tableLayout(v.hand.length,focus?inspectBoardCard(tile(chosen?expansion.effective(chosen,v.players.map((p,i)=>i===seat?v.hand:Array(p.count).fill(null)),seat,v.rules):focus,false),focus):null,opponents.map(i=>v.players[i].count),v.direction,v.winner!==null?null:v.turn===seat?"bottom":(opponents.length===1?"top":opponents.length===2?["left","right"][opponents.indexOf(v.turn)]:["left","top","right"][opponents.indexOf(v.turn)]));renderChoices()
 }
 function renderChoices(){
  const v=view,box=$("choices");if(!v?.pending||v.pending.actor!==seat){box.classList.add("hidden");return}
